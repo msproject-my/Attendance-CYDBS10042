@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Pemantauan Kehadiran Pelajar (14 Minggu)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar untuk jadual lebar */
+        .table-container::-webkit-scrollbar {
+            height: 8px;
+            width: 8px;
+        }
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Sticky columns untuk nama pelajar */
+        .sticky-col-1 {
+            position: sticky;
+            left: 0;
+            z-index: 20;
+            background-color: inherit;
+        }
+        .sticky-col-2 {
+            position: sticky;
+            left: 120px;
+            z-index: 20;
+            background-color: inherit;
+            box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        @media (max-width: 640px) {
+            .sticky-col-2 {
+                left: 100px;
+            }
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: white;
+            }
+            .shadow-sm, .shadow-md {
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- Notifikasi Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium no-print">
+        <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>
+        <span id="toast-msg">Tindakan berjaya!</span>
+    </div>
+
+    <!-- Header Utama -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full">SESI KULIAH</span>
+                        <span id="cloud-status-badge" class="bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
+                            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+                            <span>Menyambung ke Google Drive...</span>
+                        </span>
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">Dashboard Pemantauan Kehadiran</h1>
+                </div>
+
+                <!-- Butang Tindakan Utama -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <a id="drive-folder-link" href="#" target="_blank" class="hidden inline-flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3.5 py-2 rounded-xl text-sm font-medium transition">
+                        <i data-lucide="folder-open" class="w-4 h-4"></i>
+                        <span>Folder MC Drive</span>
+                    </a>
+                    <button onclick="openAddStudentModal()" class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl text-sm font-medium transition">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Tambah Pelajar</span>
+                    </button>
+                    <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>Muat Turun Excel (CSV)</span>
+                    </button>
+                    <button onclick="shareSummary()" class="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-sm font-medium shadow-sm transition">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>Salin Laporan Ringkas</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Kad Statistik Ringkasan -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Jumlah Pelajar</p>
+                    <p id="stat-total-students" class="text-2xl font-bold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="w-12 h-12 bg-blue-50 text-blue-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Purata Kehadiran (Semasa)</p>
+                    <p id="stat-avg-attendance" class="text-2xl font-bold text-emerald-600 mt-1">0%</p>
+                </div>
+                <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="trending-up" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Sesi Direkodkan</p>
+                    <p id="stat-active-sessions" class="text-2xl font-bold text-slate-900 mt-1">0 / 28 Sesi</p>
+                    <p class="text-xs text-slate-400 mt-0.5">P1 (1j) + P2 (2j)</p>
+                </div>
+                <div class="w-12 h-12 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-slate-500">Amaran (&lt; 80% Semasa)</p>
+                    <p id="stat-warning-students" class="text-2xl font-bold text-rose-600 mt-1">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">Perlu pemantauan rapat</p>
+                </div>
+                <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bar Kawalan, Carian & Penapis -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+                <!-- Carian -->
+                <div class="relative flex-1 max-w-md">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Cari nama atau no. pendaftaran..." class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
+                </div>
+
+                <!-- Penapis Minggu -->
+                <select id="week-filter" onchange="renderTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="ALL">Semua Minggu (M1 - M14)</option>
+                    <option value="1-4">Fasa 1: Minggu 1 - 4</option>
+                    <option value="5-9">Fasa 2: Minggu 5 - 9</option>
+                    <option value="10-14">Fasa 3: Minggu 10 - 14</option>
+                </select>
+            </div>
+
+            <!-- Petunjuk Status (Legend) -->
+            <div class="flex flex-wrap items-center gap-3 text-xs font-medium bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-100">
+                <span class="text-slate-500">Klik sel untuk kemaskini:</span>
+                <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-5 h-5 rounded bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">✓</span> Hadir</span>
+                <span class="inline-flex items-center gap-1 text-blue-700"><span class="w-6 h-5 rounded bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px]">MC</span> Tidak Hadir (MC/Surat)</span>
+                <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-5 h-5 rounded bg-rose-100 text-rose-700 flex items-center justify-center font-bold">✗</span> Tidak Hadir</span>
+                <span class="inline-flex items-center gap-1 text-slate-500"><span class="w-5 h-5 rounded bg-slate-200 text-slate-500 flex items-center justify-center font-bold">-</span> Belum</span>
+            </div>
+        </div>
+
+        <!-- Jadual Utama Kehadiran -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="table-container overflow-x-auto max-h-[68vh]">
+                <table class="w-full text-left border-collapse" id="attendance-table">
+                    <thead id="table-head" class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider sticky top-0 z-30 border-b border-slate-200">
+                        <!-- Dijana melalui JS -->
+                    </thead>
+                    <tbody id="table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Dijana melalui JS -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Footer Jadual -->
+            <div class="bg-slate-50 px-4 py-3 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                <div>
+                    * Nota Pengiraan: <strong>P1 = 1 Jam</strong>, <strong>P2 = 2 Jam</strong>. Peratus semasa dikira berdasarkan sesi yang telah dijalankan sahaja.
+                </div>
+                <div class="flex items-center gap-3 no-print">
+                    <button onclick="resetToDefaultData()" class="text-rose-600 hover:underline font-medium">Set Semula Data Asal</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Tambah Pelajar -->
+    <div id="add-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-900">Tambah Pelajar Baru</h3>
+                <button onclick="closeAddStudentModal()" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAddStudent(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">No. Pendaftaran</label>
+                    <input type="text" id="new-reg-no" required placeholder="Contoh: 06DEQ26F1099" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Nama Penuh Pelajar</label>
+                    <input type="text" id="new-name" required placeholder="Contoh: AHMAD BIN ALI" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeAddStudentModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl">Simpan Pelajar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Kemaskini Kehadiran & Muat Naik MC / Surat -->
+    <div id="edit-attendance-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+            <div class="flex items-start justify-between mb-4 border-b border-slate-100 pb-3">
+                <div>
+                    <span id="modal-session-badge" class="bg-indigo-100 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded">M1-P1</span>
+                    <h3 id="modal-student-name" class="text-base font-bold text-slate-900 mt-1">NAMA PELAJAR</h3>
+                    <p id="modal-student-reg" class="text-xs font-mono text-slate-500">06DEQ26F1034</p>
+                </div>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Pilihan Status Utama -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Status Kehadiran</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" id="btn-status-H" onclick="selectModalStatus('H')" class="status-opt-btn py-2.5 px-3 rounded-xl border text-sm font-semibold flex flex-col items-center gap-1 transition">
+                            <span class="text-base">✓</span>
+                            <span>Hadir</span>
+                        </button>
+                        <button type="button" id="btn-status-TH" onclick="selectModalStatus('TH')" class="status-opt-btn py-2.5 px-3 rounded-xl border text-sm font-semibold flex flex-col items-center gap-1 transition">
+                            <span class="text-base">✗</span>
+                            <span>Tidak Hadir</span>
+                        </button>
+                        <button type="button" id="btn-status-NONE" onclick="selectModalStatus('')" class="status-opt-btn py-2.5 px-3 rounded-xl border text-sm font-semibold flex flex-col items-center gap-1 transition">
+                            <span class="text-base">-</span>
+                            <span>Belum</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bahagian Butiran Ketidakhadiran (MC / Surat) -->
+                <div id="absence-details-box" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
+                            <span>Ada MC atau Surat Rasmi?</span>
+                        </label>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="modal-has-mc" onchange="toggleMcFields()" class="sr-only peer">
+                            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                        </label>
+                    </div>
+
+                    <div id="mc-upload-section" class="hidden space-y-3 pt-2 border-t border-slate-200">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Catatan / Jenis Dokumen</label>
+                            <input type="text" id="modal-mc-note" placeholder="Contoh: MC Klinik Kesihatan / Surat Wakil Sukan" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Muat Naik Gambar MC / Surat (Maks 1.5MB)</label>
+                            <input type="file" id="modal-mc-file" accept="image/*,.pdf" onchange="handleFileUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                        </div>
+
+                        <!-- Pratonton Fail Dimuat Naik -->
+                        <div id="mc-preview-container" class="hidden bg-white p-2.5 rounded-lg border border-slate-200">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span id="mc-file-name" class="text-xs font-medium text-slate-700 truncate max-w-[200px]">dokumen.jpg</span>
+                                <button type="button" onclick="removeUploadedFile()" class="text-xs text-rose-600 hover:underline font-medium">Padam Fail</button>
+                            </div>
+                            <img id="mc-image-preview" src="" alt="Pratonton MC" class="hidden w-full max-h-48 object-contain rounded border border-slate-100 bg-slate-50">
+                            <div id="mc-pdf-badge" class="hidden py-3 px-3 bg-blue-50 text-blue-700 rounded text-xs font-medium flex items-center justify-between">
+                                <span>Dokumen MC/Surat disimpan</span>
+                                <a id="mc-pdf-download" href="#" target="_blank" class="underline font-bold">Buka di Drive</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Butang Simpan -->
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                    <button type="button" onclick="saveAttendanceModal()" class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">Simpan Rekod</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tetapan Sesi (Tarikh & Kelas Normal / Kelas Ganti) -->
+    <div id="session-settings-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+            <div class="flex items-start justify-between mb-4 border-b border-slate-100 pb-3">
+                <div>
+                    <span id="session-modal-id" class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-0.5 rounded">M1-P1</span>
+                    <h3 class="text-lg font-bold text-slate-900 mt-1">Tetapan Tarikh & Jenis Kelas</h3>
+                </div>
+                <button onclick="closeSessionModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="saveSessionSettings(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tarikh Kelas Dijalankan</label>
+                    <input type="date" id="session-modal-date" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">Jenis Kelas</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session-type-radio" value="normal" class="peer sr-only" checked>
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition">
+                                <div class="text-sm font-bold text-slate-800 peer-checked:text-emerald-800">Kelas Normal</div>
+                                <div class="text-xs text-slate-500 mt-0.5">Mengikut jadual asal</div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="session-type-radio" value="ganti" class="peer sr-only">
+                            <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-amber-500 peer-checked:bg-amber-50 text-center transition">
+                                <div class="text-sm font-bold text-slate-800 peer-checked:text-amber-800">Kelas Ganti</div>
+                                <div class="text-xs text-slate-500 mt-0.5">Gantian kuliah</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeSessionModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl">Batal</button>
+                    <button type="submit" class="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm">Simpan Tetapan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Konfigurasi Struktur 14 Minggu (28 Sesi)
+        const TOTAL_WEEKS = 14;
+        const SESSIONS = [];
+        for (let w = 1; w <= TOTAL_WEEKS; w++) {
+            SESSIONS.push({ id: `M${w}-P1`, week: w, type: 'P1', hours: 1, label: `M${w}-P1` });
+            SESSIONS.push({ id: `M${w}-P2`, week: w, type: 'P2', hours: 2, label: `M${w}-P2` });
+        }
+
+        // Metadata Awal Sesi (Tarikh dari rujukan & jenis kelas: 'normal' | 'ganti')
+        const INITIAL_SESSION_META = {
+            "M1-P1": { date: "2026-11-30", classType: "normal" },
+            "M1-P2": { date: "2026-12-02", classType: "normal" },
+            "M2-P1": { date: "2026-12-07", classType: "normal" },
+            "M2-P2": { date: "2026-12-09", classType: "normal" },
+            "M3-P1": { date: "2026-12-14", classType: "normal" },
+            "M3-P2": { date: "2026-12-16", classType: "normal" }
+        };
+
+        // Data Awal Pelajar (Status 'Menunggu' dibuang & ditukar kepada struktur objek rekod)
+        // Format rekod: { status: 'H' | 'TH', hasMc: boolean, note: string, fileName: string, fileData: string }
+        const INITIAL_STUDENTS = [
+            {
+                regNo: "06DEQ26F1034",
+                name: "AFRINA SYAFIQAH BINTI ASRIZAN",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DET25F1142",
+                name: "AHMAD FARIS BIN AHMAD FUAD",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "TH", hasMc: false }, 
+                    "M3-P2": { status: "TH", hasMc: false } 
+                }
+            },
+            {
+                regNo: "06DKA26F1204",
+                name: "DANIAL HAIKAL BIN DANNY EFENDY",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DTP26F1059",
+                name: "MOHAMMAD HANIS BIN MOHD HAMIDI",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DEQ26F1066",
+                name: "MUHAMMAD IFFAT ZHARFAN BIN MOHD NASIR",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "TH", hasMc: false }, 
+                    "M2-P1": { status: "TH", hasMc: false }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DET25F2054",
+                name: "MUHAMMAD IZZUDDIN BIN NOOR HALIMI",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "TH", hasMc: false }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DEQ26F1013",
+                name: "MUHAMMAD SHAFRIZAL FAIZ BIN SAFIZAN",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DET25F2068",
+                name: "NUR ISMAHANI BINTI MOHD IDRIS",
+                records: { 
+                    "M1-P1": { status: "TH", hasMc: false }, 
+                    "M2-P1": { status: "TH", hasMc: false }, 
+                    "M2-P2": { status: "TH", hasMc: false }, 
+                    "M3-P1": { status: "TH", hasMc: false }, 
+                    "M3-P2": { status: "TH", hasMc: false } 
+                }
+            },
+            {
+                regNo: "06DTP26F1101",
+                name: "NUR SYAFIQAH AISHAH BINTI HAIDI",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "TH", hasMc: false }, 
+                    "M2-P1": { status: "TH", hasMc: false }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DKA26F1104",
+                name: "NURSHAFIKAH BINTI YAHAYA",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M1-P2": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "TH", hasMc: false } 
+                }
+            },
+            {
+                regNo: "06DKA26F1198",
+                name: "PUTERI NAYLIA BINTU SHAFEK AFFANDI",
+                records: { 
+                    "M1-P1": { status: "H" }, 
+                    "M2-P1": { status: "H" }, 
+                    "M2-P2": { status: "H" }, 
+                    "M3-P1": { status: "H" }, 
+                    "M3-P2": { status: "H" } 
+                }
+            },
+            {
+                regNo: "06DEQ26F1053",
+                name: "YAFIQ AMSYAR BIN MOHAMAD SHAH",
+                records: { 
+                    "M1-P1": { status: "TH", hasMc: false }, 
+                    "M2-P1": { status: "TH", hasMc: false }, 
+                    "M2-P2": { status: "TH", hasMc: false }, 
+                    "M3-P1": { status: "TH", hasMc: false }, 
+                    "M3-P2": { status: "TH", hasMc: false } 
+                }
+            }
+        ];
+
+        const STORAGE_KEY = 'attendance_tracker_14w_v3';
+        const isGAS = (typeof google !== 'undefined' && google.script && google.script.run);
+        let students = [];
+        let sessionMeta = {};
+
+        // Pembolehubah sementara untuk Modal Kemaskini
+        let activeEditStudentIdx = null;
+        let activeEditSessionId = null;
+        let activeSettingsSessionId = null;
+        let currentModalStatus = '';
+        let currentUploadedFile = null; // { name, data, type, driveUrl }
+
+        // Kemaskini lencana status sambungan cloud
+        function setCloudStatus(text, isSuccess = true) {
+            const badge = document.getElementById('cloud-status-badge');
+            if (!badge) return;
+            badge.className = isSuccess 
+                ? 'bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1'
+                : 'bg-amber-50 text-amber-700 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1';
+            badge.innerHTML = `<i data-lucide="${isSuccess ? 'cloud-check' : 'cloud-off'}" class="w-3.5 h-3.5"></i><span>${text}</span>`;
+            lucide.createIcons();
+        }
+
+        // Muat data dari Google Sheets (jika dalam Apps Script) atau LocalStorage
+        function loadData() {
+            if (isGAS) {
+                setCloudStatus('Memuat turun dari Sheets...', false);
+                google.script.run
+                    .withSuccessHandler(function(res) {
+                        if (res && res.status === 'success') {
+                            if (res.driveFolderUrl) {
+                                const folderBtn = document.getElementById('drive-folder-link');
+                                folderBtn.href = res.driveFolderUrl;
+                                folderBtn.classList.remove('hidden');
+                            }
+                            if (res.students && res.students.length > 0) {
+                                students = res.students;
+                                sessionMeta = Object.keys(res.sessionMeta || {}).length > 0 ? res.sessionMeta : JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                            } else {
+                                // Inisialisasi data awal ke Google Sheets buat kali pertama
+                                students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+                                sessionMeta = JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                                google.script.run.syncAllStudents(students);
+                            }
+                            setCloudStatus('Google Sheets & Drive Aktif', true);
+                            renderTable();
+                        } else {
+                            setCloudStatus('Ralat: Guna data lokal', false);
+                            loadLocalData();
+                        }
+                    })
+                    .withFailureHandler(function() {
+                        setCloudStatus('Mod Luar Talian (Lokal)', false);
+                        loadLocalData();
+                    })
+                    .getDashboardData();
+            } else {
+                setCloudStatus('Mod Lokal (Pelayar)', false);
+                loadLocalData();
+            }
+        }
+
+        function loadLocalData() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    students = parsed.students || JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+                    sessionMeta = parsed.sessionMeta || JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                } catch (e) {
+                    students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+                    sessionMeta = JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                }
+            } else {
+                students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+                sessionMeta = JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                saveData();
+            }
+            renderTable();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ students, sessionMeta }));
+            } catch (e) {
+                showToast('Amaran: Ruang simpanan pelayar penuh. Sila kecilkan saiz gambar MC.');
+            }
+        }
+
+        // Format tarikh YYYY-MM-DD kepada DD/MM/YY untuk paparan ringkas
+        function formatShortDate(isoDate) {
+            if (!isoDate) return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}/${parts[1]}/${parts[0].slice(2)}`;
+        }
+
+        // Buka Modal Tetapan Sesi (Tarikh & Normal/Ganti)
+        function openSessionModal(sessionId) {
+            activeSettingsSessionId = sessionId;
+            const meta = sessionMeta[sessionId] || { date: '', classType: 'normal' };
+
+            document.getElementById('session-modal-id').textContent = sessionId;
+            document.getElementById('session-modal-date').value = meta.date || '';
+
+            const radios = document.getElementsByName('session-type-radio');
+            radios.forEach(r => {
+                r.checked = (r.value === (meta.classType || 'normal'));
+            });
+
+            const modal = document.getElementById('session-settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSessionModal() {
+            const modal = document.getElementById('session-settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeSettingsSessionId = null;
+        }
+
+        function saveSessionSettings(e) {
+            e.preventDefault();
+            if (!activeSettingsSessionId) return;
+
+            const dateVal = document.getElementById('session-modal-date').value;
+            let classTypeVal = 'normal';
+            document.getElementsByName('session-type-radio').forEach(r => {
+                if (r.checked) classTypeVal = r.value;
+            });
+
+            sessionMeta[activeSettingsSessionId] = {
+                date: dateVal,
+                classType: classTypeVal
+            };
+
+            if (isGAS) {
+                google.script.run.saveSessionMetadata(activeSettingsSessionId, dateVal, classTypeVal);
+            }
+            saveData();
+            renderTable();
+            closeSessionModal();
+            showToast(`Tetapan ${activeSettingsSessionId} berjaya disimpan!`);
+        }
+
+        // Papar Notifikasi Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Buka Modal Kemaskini apabila sel diklik
+        function openEditAttendanceModal(studentIndex, sessionId) {
+            activeEditStudentIdx = studentIndex;
+            activeEditSessionId = sessionId;
+
+            const student = students[studentIndex];
+            const record = student.records[sessionId] || { status: '' };
+
+            document.getElementById('modal-session-badge').textContent = sessionId;
+            document.getElementById('modal-student-name').textContent = student.name;
+            document.getElementById('modal-student-reg').textContent = student.regNo;
+
+            // Set nilai sedia ada ke dalam modal
+            selectModalStatus(record.status || '');
+            
+            const hasMcCheckbox = document.getElementById('modal-has-mc');
+            hasMcCheckbox.checked = !!record.hasMc;
+            document.getElementById('modal-mc-note').value = record.note || '';
+            if (record.driveUrl || record.fileData) {
+                currentUploadedFile = {
+                    name: record.fileName || 'Dokumen_MC',
+                    data: record.fileData || '',
+                    type: record.fileType || 'image/jpeg',
+                    driveUrl: record.driveUrl || ''
+                };
+                renderFilePreview();
+            } else {
+                removeUploadedFile();
+            }
+
+            toggleMcFields();
+
+            const modal = document.getElementById('edit-attendance-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('edit-attendance-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeEditStudentIdx = null;
+            activeEditSessionId = null;
+        }
+
+        function selectModalStatus(status) {
+            currentModalStatus = status;
+
+            // Kemaskini gaya visual butang pilihan
+            const btns = {
+                'H': document.getElementById('btn-status-H'),
+                'TH': document.getElementById('btn-status-TH'),
+                '': document.getElementById('btn-status-NONE')
+            };
+
+            Object.values(btns).forEach(btn => {
+                btn.className = 'status-opt-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm font-semibold flex flex-col items-center gap-1 hover:bg-slate-50 transition';
+            });
+
+            if (status === 'H') {
+                btns['H'].className = 'status-opt-btn py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-700 text-sm font-bold flex flex-col items-center gap-1 transition';
+            } else if (status === 'TH') {
+                btns['TH'].className = 'status-opt-btn py-2.5 px-3 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-700 text-sm font-bold flex flex-col items-center gap-1 transition';
+            } else {
+                btns[''].className = 'status-opt-btn py-2.5 px-3 rounded-xl border-2 border-slate-400 bg-slate-100 text-slate-800 text-sm font-bold flex flex-col items-center gap-1 transition';
+            }
+
+            // Papar kotak butiran MC hanya jika status adalah Tidak Hadir ('TH')
+            const absenceBox = document.getElementById('absence-details-box');
+            if (status === 'TH') {
+                absenceBox.classList.remove('hidden');
+            } else {
+                absenceBox.classList.add('hidden');
+            }
+        }
+
+        function toggleMcFields() {
+            const hasMc = document.getElementById('modal-has-mc').checked;
+            const uploadSection = document.getElementById('mc-upload-section');
+            if (hasMc) {
+                uploadSection.classList.remove('hidden');
+            } else {
+                uploadSection.classList.add('hidden');
+            }
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            // Hadkan saiz fail kepada ~1.5MB supaya muat dalam simpanan pelayar
+            if (file.size > 1.5 * 1024 * 1024) {
+                showToast('Saiz fail terlalu besar! Sila pilih fail bawah 1.5MB.');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                currentUploadedFile = {
+                    name: file.name,
+                    data: e.target.result,
+                    type: file.type
+                };
+                renderFilePreview();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function renderFilePreview() {
+            if (!currentUploadedFile) return;
+
+            const container = document.getElementById('mc-preview-container');
+            const imgEl = document.getElementById('mc-image-preview');
+            const pdfBadge = document.getElementById('mc-pdf-badge');
+            const pdfLink = document.getElementById('mc-pdf-download');
+
+            document.getElementById('mc-file-name').textContent = currentUploadedFile.name;
+            container.classList.remove('hidden');
+
+            if (currentUploadedFile.driveUrl) {
+                imgEl.classList.add('hidden');
+                pdfBadge.classList.remove('hidden');
+                pdfLink.href = currentUploadedFile.driveUrl;
+                pdfLink.textContent = 'Buka di Google Drive';
+            } else if (currentUploadedFile.type && currentUploadedFile.type.startsWith('image/')) {
+                imgEl.src = currentUploadedFile.data;
+                imgEl.classList.remove('hidden');
+                pdfBadge.classList.add('hidden');
+            } else {
+                imgEl.classList.add('hidden');
+                pdfBadge.classList.remove('hidden');
+                pdfLink.href = currentUploadedFile.data;
+                pdfLink.download = currentUploadedFile.name;
+                pdfLink.textContent = 'Buka / Muat Turun';
+            }
+        }
+
+        function removeUploadedFile() {
+            currentUploadedFile = null;
+            document.getElementById('modal-mc-file').value = '';
+            document.getElementById('mc-preview-container').classList.add('hidden');
+            document.getElementById('mc-image-preview').src = '';
+        }
+
+        function saveAttendanceModal() {
+            if (activeEditStudentIdx === null || !activeEditSessionId) return;
+
+            const student = students[activeEditStudentIdx];
+            let recordData = null;
+
+            if (currentModalStatus === '') {
+                delete student.records[activeEditSessionId];
+            } else if (currentModalStatus === 'H') {
+                recordData = { status: 'H' };
+                student.records[activeEditSessionId] = recordData;
+            } else if (currentModalStatus === 'TH') {
+                const hasMc = document.getElementById('modal-has-mc').checked;
+                const note = document.getElementById('modal-mc-note').value.trim();
+
+                recordData = {
+                    status: 'TH',
+                    hasMc: hasMc,
+                    note: hasMc ? note : '',
+                    fileName: (hasMc && currentUploadedFile) ? currentUploadedFile.name : '',
+                    fileType: (hasMc && currentUploadedFile) ? currentUploadedFile.type : '',
+                    driveUrl: (hasMc && currentUploadedFile) ? (currentUploadedFile.driveUrl || '') : ''
+                };
+
+                // Jika fail baru dipilih dan bukan URL Drive sedia ada
+                if (hasMc && currentUploadedFile && currentUploadedFile.data && !currentUploadedFile.driveUrl) {
+                    if (isGAS) {
+                        recordData.base64Data = currentUploadedFile.data;
+                    } else {
+                        recordData.fileData = currentUploadedFile.data;
+                    }
+                }
+
+                student.records[activeEditSessionId] = recordData;
+            }
+
+            if (isGAS) {
+                showToast('Menyimpan ke Google Sheets & Drive...');
+                google.script.run
+                    .withSuccessHandler(function(res) {
+                        if (res && res.status === 'success') {
+                            if (res.updatedRecord) {
+                                student.records[activeEditSessionId] = res.updatedRecord;
+                            }
+                            renderTable();
+                            showToast('Disimpan ke Google Sheets & Drive!');
+                        } else {
+                            showToast('Ralat simpan: ' + (res ? res.message : ''));
+                        }
+                    })
+                    .saveStudentAttendance({
+                        regNo: student.regNo,
+                        name: student.name,
+                        sessionId: activeEditSessionId,
+                        recordData: recordData
+                    });
+            } else {
+                saveData();
+                renderTable();
+                showToast('Rekod kehadiran berjaya dikemaskini!');
+            }
+
+            closeEditModal();
+        }
+
+        // Tandakan semua pelajar hadir untuk satu sesi (Butang pantas di header)
+        function markAllPresentForSession(sessionId) {
+            students.forEach(s => {
+                s.records[sessionId] = { status: 'H' };
+            });
+            saveData();
+            renderTable();
+            showToast(`Semua pelajar ditanda HADIR untuk ${sessionId}`);
+        }
+
+        // Kira statistik bagi setiap pelajar
+        function calculateStudentStats(student, activeSessionIds) {
+            let attendedHours = 0;
+            let activePossibleHours = 0;
+            let totalPossibleHours = 42; // 14 minggu * 3 jam
+            let mcCount = 0;
+
+            SESSIONS.forEach(session => {
+                const rec = student.records[session.id];
+                if (rec && rec.status === 'H') {
+                    attendedHours += session.hours;
+                }
+                if (rec && rec.status === 'TH' && rec.hasMc) {
+                    mcCount++;
+                }
+                if (activeSessionIds.has(session.id)) {
+                    activePossibleHours += session.hours;
+                }
+            });
+
+            const currentPct = activePossibleHours > 0 
+                ? Math.round((attendedHours / activePossibleHours) * 100) 
+                : 100;
+            
+            const overallPct = Math.round((attendedHours / totalPossibleHours) * 100);
+
+            return {
+                attendedHours,
+                activePossibleHours,
+                totalPossibleHours,
+                currentPct,
+                overallPct,
+                mcCount
+            };
+        }
+
+        // Kenalpasti sesi mana yang sudah ada sekurang-kurangnya 1 rekod
+        function getActiveSessions() {
+            const active = new Set();
+            SESSIONS.forEach(session => {
+                const hasRecord = students.some(s => s.records[session.id] && s.records[session.id].status);
+                if (hasRecord) active.add(session.id);
+            });
+            return active;
+        }
+
+        // Bina Header & Isi Jadual
+        function renderTable() {
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+            const weekFilter = document.getElementById('week-filter').value;
+            const activeSessionIds = getActiveSessions();
+
+            // Tapis sesi mengikut pilihan minggu
+            let visibleSessions = SESSIONS;
+            if (weekFilter === '1-4') visibleSessions = SESSIONS.filter(s => s.week >= 1 && s.week <= 4);
+            if (weekFilter === '5-9') visibleSessions = SESSIONS.filter(s => s.week >= 5 && s.week <= 9);
+            if (weekFilter === '10-14') visibleSessions = SESSIONS.filter(s => s.week >= 10 && s.week <= 14);
+
+            // 1. Bina Table Head
+            const thead = document.getElementById('table-head');
+            let headRow1 = `<tr>
+                <th rowspan="2" class="sticky-col-1 bg-slate-100 px-3 py-3 border-r border-b border-slate-200 min-w-[100px] sm:min-w-[120px]">No. Pend</th>
+                <th rowspan="2" class="sticky-col-2 bg-slate-100 px-3 py-3 border-r border-b border-slate-200 min-w-[180px] sm:min-w-[230px]">Nama Pelajar</th>`;
+
+            // Kumpulan Minggu (Colspan 2 untuk P1 & P2)
+            const weeksShown = [...new Set(visibleSessions.map(s => s.week))];
+            weeksShown.forEach(w => {
+                headRow1 += `<th colspan="2" class="px-2 py-1.5 text-center border-r border-b border-slate-200 bg-slate-100 font-bold text-slate-700">Minggu ${w}</th>`;
+            });
+
+            headRow1 += `
+                <th rowspan="2" class="px-3 py-3 text-center border-r border-b border-slate-200 bg-emerald-50/70 text-emerald-900 min-w-[95px]">Jam Hadir</th>
+                <th rowspan="2" class="px-3 py-3 text-center border-b border-slate-200 bg-blue-50/70 text-blue-900 min-w-[115px]">% Semasa</th>
+            </tr>`;
+
+            let headRow2 = `<tr>`;
+            visibleSessions.forEach(s => {
+                const badgeColor = s.type === 'P1' ? 'text-indigo-600' : 'text-teal-600';
+                const meta = sessionMeta[s.id] || { date: '', classType: 'normal' };
+                const isGanti = meta.classType === 'ganti';
+                const headerBg = isGanti ? 'bg-amber-50/90' : 'bg-slate-50';
+                const formattedDate = formatShortDate(meta.date);
+
+                headRow2 += `
+                    <th class="px-1.5 py-1.5 text-center border-r border-b border-slate-200 ${headerBg} min-w-[68px] group">
+                        <div onclick="openSessionModal('${s.id}')" title="Klik untuk ubah tarikh & jenis kelas" class="cursor-pointer hover:bg-slate-200/70 rounded p-0.5 transition">
+                            <div class="font-bold ${badgeColor} flex items-center justify-center gap-0.5">
+                                <span>${s.type}</span>
+                                <span class="text-[10px] text-slate-400 font-normal">(${s.hours}j)</span>
+                            </div>
+                            ${formattedDate 
+                                ? `<div class="text-[10px] font-medium text-slate-600 mt-0.5">${formattedDate}</div>` 
+                                : `<div class="text-[9px] text-slate-400 italic mt-0.5">+ Tarikh</div>`
+                            }
+                            ${isGanti 
+                                ? `<span class="inline-block mt-0.5 px-1.5 py-0.2 bg-amber-200 text-amber-900 rounded text-[9px] font-extrabold tracking-tight">GANTI</span>` 
+                                : `<span class="inline-block mt-0.5 text-[9px] text-slate-400 font-normal">Normal</span>`
+                            }
+                        </div>
+                        <button onclick="markAllPresentForSession('${s.id}')" title="Tanda semua hadir (${s.id})" class="mt-1 text-[10px] text-emerald-600 hover:bg-emerald-100 px-1.5 py-0.5 rounded opacity-75 hover:opacity-100 transition no-print block mx-auto">
+                            Semua ✓
+                        </button>
+                    </th>`;
+            });
+            headRow2 += `</tr>`;
+            thead.innerHTML = headRow1 + headRow2;
+
+            // 2. Bina Table Body & Kira Statistik Keseluruhan
+            const tbody = document.getElementById('table-body');
+            let bodyHTML = '';
+            let totalPctSum = 0;
+            let warningCount = 0;
+            let filteredCount = 0;
+
+            students.forEach((student, idx) => {
+                const stats = calculateStudentStats(student, activeSessionIds);
+                totalPctSum += stats.currentPct;
+                if (stats.currentPct < 80) warningCount++;
+
+                // Tapis carian
+                if (!student.name.toLowerCase().includes(searchQuery) && !student.regNo.toLowerCase().includes(searchQuery)) {
+                    return;
+                }
+                filteredCount++;
+
+                const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/50';
+                let rowHTML = `<tr class="${rowBg} hover:bg-slate-100/80 transition-colors">
+                    <td class="sticky-col-1 ${rowBg} px-3 py-2.5 font-mono text-xs text-slate-600 border-r border-slate-100 whitespace-nowrap">${student.regNo}</td>
+                    <td class="sticky-col-2 ${rowBg} px-3 py-2.5 font-medium text-slate-800 border-r border-slate-100 text-xs sm:text-sm">
+                        <div>${student.name}</div>
+                        ${stats.mcCount > 0 ? `<span class="inline-block mt-0.5 text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.2 rounded font-medium">${stats.mcCount} MC/Surat</span>` : ''}
+                    </td>`;
+
+                visibleSessions.forEach(s => {
+                    const rec = student.records[s.id];
+                    const status = rec ? rec.status : '';
+                    let cellContent = `<span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-400 inline-flex items-center justify-center text-xs font-medium hover:bg-slate-200 transition">-</span>`;
+                    
+                    if (status === 'H') {
+                        cellContent = `<span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-xs font-bold shadow-xs hover:bg-emerald-200 transition">✓</span>`;
+                    } else if (status === 'TH') {
+                        if (rec.hasMc) {
+                            const hasAttachment = (rec.fileData || rec.driveUrl) ? 'ring-2 ring-blue-400' : '';
+                            const tooltip = rec.note ? `MC/Surat: ${rec.note}` : 'Tidak Hadir (Ada MC/Surat)';
+                            cellContent = `<span title="${tooltip}" class="relative w-7 h-7 rounded-lg bg-blue-100 text-blue-700 ${hasAttachment} inline-flex items-center justify-center text-[10px] font-extrabold hover:bg-blue-200 transition">
+                                MC
+                                ${(rec.fileData || rec.driveUrl) ? `<span class="w-2 h-2 bg-blue-600 rounded-full absolute -top-0.5 -right-0.5"></span>` : ''}
+                            </span>`;
+                        } else {
+                            cellContent = `<span title="Tidak Hadir" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 inline-flex items-center justify-center text-xs font-bold hover:bg-rose-200 transition">✗</span>`;
+                        }
+                    }
+
+                    rowHTML += `<td onclick="openEditAttendanceModal(${idx}, '${s.id}')" class="px-1.5 py-2 text-center border-r border-slate-100 cursor-pointer select-none">${cellContent}</td>`;
+                });
+
+                // Lajur Jam Hadir
+                rowHTML += `
+                    <td class="px-3 py-2.5 text-center border-r border-slate-100 font-semibold text-slate-700 bg-emerald-50/20 whitespace-nowrap">
+                        ${stats.attendedHours} <span class="text-xs font-normal text-slate-400">/ ${stats.activePossibleHours}j</span>
+                    </td>`;
+
+                // Lajur Peratus Kehadiran Semasa
+                let pctBadge = 'bg-emerald-100 text-emerald-800';
+                if (stats.currentPct < 80) pctBadge = 'bg-rose-100 text-rose-800';
+                else if (stats.currentPct < 90) pctBadge = 'bg-amber-100 text-amber-800';
+
+                rowHTML += `
+                    <td class="px-3 py-2.5 text-center bg-blue-50/20">
+                        <div class="inline-flex flex-col items-center">
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${pctBadge}">${stats.currentPct}%</span>
+                            <span class="text-[10px] text-slate-400 mt-0.5">(${stats.overallPct}% drpd 42j)</span>
+                        </div>
+                    </td>
+                </tr>`;
+
+                bodyHTML += rowHTML;
+            });
+
+            if (filteredCount === 0) {
+                bodyHTML = `<tr><td colspan="${visibleSessions.length + 4}" class="py-8 text-center text-slate-500">Tiada rekod pelajar dijumpai.</td></tr>`;
+            }
+
+            tbody.innerHTML = bodyHTML;
+
+            // 3. Kemaskini Kad Statistik Atas
+            document.getElementById('stat-total-students').textContent = students.length;
+            const avgAtt = students.length > 0 ? Math.round(totalPctSum / students.length) : 0;
+            document.getElementById('stat-avg-attendance').textContent = `${avgAtt}%`;
+            document.getElementById('stat-active-sessions').textContent = `${activeSessionIds.size} / 28 Sesi`;
+            document.getElementById('stat-warning-students').textContent = warningCount;
+
+            // Render semula ikon Lucide
+            lucide.createIcons();
+        }
+
+        // Eksport Data ke Fail CSV (Boleh dibuka terus dalam Microsoft Excel)
+        function exportToCSV() {
+            const activeSessionIds = getActiveSessions();
+            let headers = ['No. Pendaftaran', 'Nama Pelajar'];
+            SESSIONS.forEach(s => {
+                const meta = sessionMeta[s.id] || {};
+                const dateStr = meta.date ? ` [${formatShortDate(meta.date)}]` : '';
+                const typeStr = meta.classType === 'ganti' ? ' - KELAS GANTI' : '';
+                headers.push(`${s.id} (${s.hours}j)${dateStr}${typeStr}`);
+            });
+            headers.push('Bil. MC/Surat', 'Jam Hadir', 'Jumlah Jam Semasa', 'Peratus Semasa (%)', 'Peratus Keseluruhan 42j (%)');
+
+            let csvRows = [headers.join(',')];
+
+            students.forEach(student => {
+                const stats = calculateStudentStats(student, activeSessionIds);
+                let row = [
+                    `"${student.regNo}"`,
+                    `"${student.name}"`
+                ];
+                SESSIONS.forEach(s => {
+                    const rec = student.records[s.id];
+                    let val = '-';
+                    if (rec) {
+                        if (rec.status === 'H') val = 'Hadir';
+                        else if (rec.status === 'TH') {
+                            val = rec.hasMc ? `TH (MC/Surat${rec.note ? ': ' + rec.note : ''})` : 'Tidak Hadir';
+                        }
+                    }
+                    row.push(`"${val}"`);
+                });
+                row.push(stats.mcCount);
+                row.push(stats.attendedHours);
+                row.push(stats.activePossibleHours);
+                row.push(`${stats.currentPct}%`);
+                row.push(`${stats.overallPct}%`);
+                csvRows.push(row.join(','));
+            });
+
+            const csvString = '\uFEFF' + csvRows.join('\n'); // BOM untuk sokongan aksara penuh di Excel
+            const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `Laporan_Kehadiran_14Minggu_${new Date().toISOString().slice(0,10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Fail Excel (CSV) berjaya dimuat turun!');
+        }
+
+        // Salin Ringkasan Laporan ke Clipboard untuk dikongsi (WhatsApp / Telegram / Emel)
+        function shareSummary() {
+            const activeSessionIds = getActiveSessions();
+            let text = `*LAPORAN PEMANTAUAN KEHADIRAN KULIAH*\n`;
+            text += `Sesi Direkod: ${activeSessionIds.size}/28 Sesi\n`;
+            text += `------------------------------------\n`;
+
+            students.forEach((s, i) => {
+                const stats = calculateStudentStats(s, activeSessionIds);
+                const statusIcon = stats.currentPct >= 80 ? '✅' : '⚠️';
+                const mcText = stats.mcCount > 0 ? ` [${stats.mcCount} MC]` : '';
+                text += `${i + 1}. ${s.name} (${s.regNo}) - *${stats.attendedHours}/${stats.activePossibleHours}j (${stats.currentPct}%)*${mcText} ${statusIcon}\n`;
+            });
+
+            // Guna textarea sementara untuk keserasian iframe
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand("copy");
+            document.body.removeChild(textArea);
+
+            showToast('Ringkasan kehadiran disalin! Sedia untuk ditampal (Paste).');
+        }
+
+        // Kawalan Modal Tambah Pelajar
+        function openAddStudentModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddStudentModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleAddStudent(e) {
+            e.preventDefault();
+            const regNo = document.getElementById('new-reg-no').value.trim().toUpperCase();
+            const name = document.getElementById('new-name').value.trim().toUpperCase();
+
+            if (regNo && name) {
+                students.push({
+                    regNo: regNo,
+                    name: name,
+                    records: {}
+                });
+                saveData();
+                renderTable();
+                closeAddStudentModal();
+                document.getElementById('new-reg-no').value = '';
+                document.getElementById('new-name').value = '';
+                showToast('Pelajar baru berjaya ditambah!');
+            }
+        }
+
+        // Set semula ke data asal
+        function resetToDefaultData() {
+            students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+            sessionMeta = JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+            saveData();
+            renderTable();
+            showToast('Data telah dikembalikan kepada rekod asal.');
+        }
+
+        // Mulakan aplikasi
+        window.onload = function() {
+            loadData();
+        };
+    </script>
+</body>
+</html>
