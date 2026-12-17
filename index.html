@@ -178,8 +178,8 @@
             <div class="flex flex-wrap items-center gap-3 text-xs font-medium bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-100">
                 <span class="text-slate-500">Klik sel untuk kemaskini:</span>
                 <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-5 h-5 rounded bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">✓</span> Hadir</span>
-                <span class="inline-flex items-center gap-1 text-blue-700"><span class="w-6 h-5 rounded bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-[10px]">MC</span> Tidak Hadir (MC/Surat)</span>
-                <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-5 h-5 rounded bg-rose-100 text-rose-700 flex items-center justify-center font-bold">✗</span> Tidak Hadir</span>
+                <span class="inline-flex items-center gap-1 text-indigo-700"><span class="w-5 h-5 rounded bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">K</span> Kebenaran (Dikira Hadir)</span>
+                <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-5 h-5 rounded bg-rose-100 text-rose-700 flex items-center justify-center font-bold">X</span> Tidak Hadir (MC/Surat/Tanpa Sebab)</span>
                 <span class="inline-flex items-center gap-1 text-slate-500"><span class="w-5 h-5 rounded bg-slate-200 text-slate-500 flex items-center justify-center font-bold">-</span> Belum</span>
             </div>
         </div>
@@ -254,28 +254,32 @@
                 <!-- Pilihan Status Utama -->
                 <div>
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Status Kehadiran</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" id="btn-status-H" onclick="selectModalStatus('H')" class="status-opt-btn py-2.5 px-3 rounded-xl border text-sm font-semibold flex flex-col items-center gap-1 transition">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <button type="button" id="btn-status-H" onclick="selectModalStatus('H')" class="status-opt-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
                             <span class="text-base">✓</span>
                             <span>Hadir</span>
                         </button>
-                        <button type="button" id="btn-status-TH" onclick="selectModalStatus('TH')" class="status-opt-btn py-2.5 px-3 rounded-xl border text-sm font-semibold flex flex-col items-center gap-1 transition">
-                            <span class="text-base">✗</span>
+                        <button type="button" id="btn-status-K" onclick="selectModalStatus('K')" class="status-opt-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+                            <span class="text-base font-extrabold">K</span>
+                            <span>Kebenaran</span>
+                        </button>
+                        <button type="button" id="btn-status-X" onclick="selectModalStatus('X')" class="status-opt-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+                            <span class="text-base font-extrabold">X</span>
                             <span>Tidak Hadir</span>
                         </button>
-                        <button type="button" id="btn-status-NONE" onclick="selectModalStatus('')" class="status-opt-btn py-2.5 px-3 rounded-xl border text-sm font-semibold flex flex-col items-center gap-1 transition">
+                        <button type="button" id="btn-status-NONE" onclick="selectModalStatus('')" class="status-opt-btn py-2.5 px-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
                             <span class="text-base">-</span>
                             <span>Belum</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- Bahagian Butiran Ketidakhadiran (MC / Surat) -->
+                <!-- Bahagian Butiran Dokumen Sokongan (K / X) -->
                 <div id="absence-details-box" class="hidden bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
                     <div class="flex items-center justify-between">
                         <label class="text-sm font-semibold text-slate-800 flex items-center gap-2">
                             <i data-lucide="file-text" class="w-4 h-4 text-blue-600"></i>
-                            <span>Ada MC atau Surat Rasmi?</span>
+                            <span id="doc-toggle-label">Ada Dokumen Sokongan (MC / Surat)?</span>
                         </label>
                         <label class="relative inline-flex items-center cursor-pointer">
                             <input type="checkbox" id="modal-has-mc" onchange="toggleMcFields()" class="sr-only peer">
@@ -286,11 +290,11 @@
                     <div id="mc-upload-section" class="hidden space-y-3 pt-2 border-t border-slate-200">
                         <div>
                             <label class="block text-xs font-medium text-slate-700 mb-1">Catatan / Jenis Dokumen</label>
-                            <input type="text" id="modal-mc-note" placeholder="Contoh: MC Klinik Kesihatan / Surat Wakil Sukan" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="text" id="modal-mc-note" placeholder="Contoh: Arahan Pengarah / MC Klinik / Surat Rasmi" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
 
                         <div>
-                            <label class="block text-xs font-medium text-slate-700 mb-1">Muat Naik Gambar MC / Surat (Maks 1.5MB)</label>
+                            <label class="block text-xs font-medium text-slate-700 mb-1">Muat Naik Dokumen Sokongan (Maks 1.5MB)</label>
                             <input type="file" id="modal-mc-file" accept="image/*,.pdf" onchange="handleFileUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
                         </div>
 
@@ -300,9 +304,9 @@
                                 <span id="mc-file-name" class="text-xs font-medium text-slate-700 truncate max-w-[200px]">dokumen.jpg</span>
                                 <button type="button" onclick="removeUploadedFile()" class="text-xs text-rose-600 hover:underline font-medium">Padam Fail</button>
                             </div>
-                            <img id="mc-image-preview" src="" alt="Pratonton MC" class="hidden w-full max-h-48 object-contain rounded border border-slate-100 bg-slate-50">
+                            <img id="mc-image-preview" src="" alt="Pratonton Dokumen" class="hidden w-full max-h-48 object-contain rounded border border-slate-100 bg-slate-50">
                             <div id="mc-pdf-badge" class="hidden py-3 px-3 bg-blue-50 text-blue-700 rounded text-xs font-medium flex items-center justify-between">
-                                <span>Dokumen MC/Surat disimpan</span>
+                                <span>Dokumen sokongan disimpan</span>
                                 <a id="mc-pdf-download" href="#" target="_blank" class="underline font-bold">Buka di Drive</a>
                             </div>
                         </div>
@@ -529,6 +533,7 @@
         ];
 
         const STORAGE_KEY = 'attendance_tracker_14w_v3';
+        const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwlU29R8mzubt-3jyM328xNTS-OOSERfhw87wo9wMXAO28AUyB_ro5G4REqbgTOCrRk7g/exec';
         const isGAS = (typeof google !== 'undefined' && google.script && google.script.run);
         let students = [];
         let sessionMeta = {};
@@ -538,56 +543,72 @@
         let activeEditSessionId = null;
         let activeSettingsSessionId = null;
         let currentModalStatus = '';
-        let currentUploadedFile = null; // { name, data, type, driveUrl }
+        let currentUploadedFile = null;
 
-        // Kemaskini lencana status sambungan cloud
-        function setCloudStatus(text, isSuccess = true) {
+        // Kemaskini lencana status sambungan awan (Google Sheets & Drive)
+        function setCloudStatus(text, isConnected) {
             const badge = document.getElementById('cloud-status-badge');
             if (!badge) return;
-            badge.className = isSuccess 
+            badge.className = isConnected
                 ? 'bg-emerald-50 text-emerald-700 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1'
-                : 'bg-amber-50 text-amber-700 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1';
-            badge.innerHTML = `<i data-lucide="${isSuccess ? 'cloud-check' : 'cloud-off'}" class="w-3.5 h-3.5"></i><span>${text}</span>`;
-            lucide.createIcons();
+                : 'bg-blue-50 text-blue-700 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1';
+            badge.innerHTML = `<i data-lucide="cloud" class="w-3.5 h-3.5"></i><span>${text}</span>`;
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
-        // Muat data dari Google Sheets (jika dalam Apps Script) atau LocalStorage
+        // Muat data dari Google Sheets (jika dalam Apps Script atau GitHub Pages) atau LocalStorage
         function loadData() {
             if (isGAS) {
                 setCloudStatus('Memuat turun dari Sheets...', false);
                 google.script.run
-                    .withSuccessHandler(function(res) {
-                        if (res && res.status === 'success') {
-                            if (res.driveFolderUrl) {
-                                const folderBtn = document.getElementById('drive-folder-link');
-                                folderBtn.href = res.driveFolderUrl;
-                                folderBtn.classList.remove('hidden');
-                            }
-                            if (res.students && res.students.length > 0) {
-                                students = res.students;
-                                sessionMeta = Object.keys(res.sessionMeta || {}).length > 0 ? res.sessionMeta : JSON.parse(JSON.stringify(INITIAL_SESSION_META));
-                            } else {
-                                // Inisialisasi data awal ke Google Sheets buat kali pertama
-                                students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
-                                sessionMeta = JSON.parse(JSON.stringify(INITIAL_SESSION_META));
-                                google.script.run.syncAllStudents(students);
-                            }
-                            setCloudStatus('Google Sheets & Drive Aktif', true);
-                            renderTable();
-                        } else {
-                            setCloudStatus('Ralat: Guna data lokal', false);
-                            loadLocalData();
-                        }
-                    })
-                    .withFailureHandler(function() {
-                        setCloudStatus('Mod Luar Talian (Lokal)', false);
-                        loadLocalData();
-                    })
+                    .withSuccessHandler(handleLoadSuccess)
+                    .withFailureHandler(handleLoadFailure)
                     .getDashboardData();
+            } else if (GAS_WEBAPP_URL) {
+                setCloudStatus('Memuat turun dari Sheets...', false);
+                fetch(`${GAS_WEBAPP_URL}?action=get`)
+                    .then(res => res.json())
+                    .then(handleLoadSuccess)
+                    .catch(handleLoadFailure);
             } else {
                 setCloudStatus('Mod Lokal (Pelayar)', false);
                 loadLocalData();
             }
+        }
+
+        function handleLoadSuccess(res) {
+            if (res && res.status === 'success') {
+                if (res.driveFolderUrl) {
+                    const folderBtn = document.getElementById('drive-folder-link');
+                    folderBtn.href = res.driveFolderUrl;
+                    folderBtn.classList.remove('hidden');
+                }
+                if (res.students && res.students.length > 0) {
+                    students = res.students;
+                    sessionMeta = Object.keys(res.sessionMeta || {}).length > 0 ? res.sessionMeta : JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                } else {
+                    students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
+                    sessionMeta = JSON.parse(JSON.stringify(INITIAL_SESSION_META));
+                    if (isGAS) {
+                        google.script.run.syncAllStudents(students);
+                    } else if (GAS_WEBAPP_URL) {
+                        fetch(GAS_WEBAPP_URL, {
+                            method: 'POST',
+                            body: JSON.stringify({ action: 'syncAll', students: students })
+                        });
+                    }
+                }
+                setCloudStatus('Google Sheets & Drive Aktif', true);
+                renderTable();
+            } else {
+                setCloudStatus('Ralat: Guna data lokal', false);
+                loadLocalData();
+            }
+        }
+
+        function handleLoadFailure() {
+            setCloudStatus('Mod Luar Talian (Lokal)', false);
+            loadLocalData();
         }
 
         function loadLocalData() {
@@ -667,6 +688,16 @@
 
             if (isGAS) {
                 google.script.run.saveSessionMetadata(activeSettingsSessionId, dateVal, classTypeVal);
+            } else if (GAS_WEBAPP_URL) {
+                fetch(GAS_WEBAPP_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'saveSession',
+                        sessionId: activeSettingsSessionId,
+                        dateStr: dateVal,
+                        classType: classTypeVal
+                    })
+                });
             }
             saveData();
             renderTable();
@@ -691,20 +722,21 @@
 
             const student = students[studentIndex];
             const record = student.records[sessionId] || { status: '' };
+            const normalizedStatus = record.status === 'TH' ? 'X' : (record.status || '');
 
             document.getElementById('modal-session-badge').textContent = sessionId;
             document.getElementById('modal-student-name').textContent = student.name;
             document.getElementById('modal-student-reg').textContent = student.regNo;
 
             // Set nilai sedia ada ke dalam modal
-            selectModalStatus(record.status || '');
+            selectModalStatus(normalizedStatus);
             
             const hasMcCheckbox = document.getElementById('modal-has-mc');
-            hasMcCheckbox.checked = !!record.hasMc;
+            hasMcCheckbox.checked = (normalizedStatus === 'K') ? true : !!(record.hasMc || record.hasDoc);
             document.getElementById('modal-mc-note').value = record.note || '';
             if (record.driveUrl || record.fileData) {
                 currentUploadedFile = {
-                    name: record.fileName || 'Dokumen_MC',
+                    name: record.fileName || 'Dokumen_Sokongan',
                     data: record.fileData || '',
                     type: record.fileType || 'image/jpeg',
                     driveUrl: record.driveUrl || ''
@@ -736,26 +768,39 @@
             // Kemaskini gaya visual butang pilihan
             const btns = {
                 'H': document.getElementById('btn-status-H'),
-                'TH': document.getElementById('btn-status-TH'),
+                'K': document.getElementById('btn-status-K'),
+                'X': document.getElementById('btn-status-X'),
                 '': document.getElementById('btn-status-NONE')
             };
 
             Object.values(btns).forEach(btn => {
-                btn.className = 'status-opt-btn py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm font-semibold flex flex-col items-center gap-1 hover:bg-slate-50 transition';
+                btn.className = 'status-opt-btn py-2.5 px-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-xs font-semibold flex flex-col items-center gap-1 hover:bg-slate-50 transition';
             });
 
             if (status === 'H') {
-                btns['H'].className = 'status-opt-btn py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-700 text-sm font-bold flex flex-col items-center gap-1 transition';
-            } else if (status === 'TH') {
-                btns['TH'].className = 'status-opt-btn py-2.5 px-3 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-700 text-sm font-bold flex flex-col items-center gap-1 transition';
+                btns['H'].className = 'status-opt-btn py-2.5 px-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-700 text-xs font-bold flex flex-col items-center gap-1 transition';
+            } else if (status === 'K') {
+                btns['K'].className = 'status-opt-btn py-2.5 px-2 rounded-xl border-2 border-indigo-500 bg-indigo-50 text-indigo-700 text-xs font-bold flex flex-col items-center gap-1 transition';
+            } else if (status === 'X') {
+                btns['X'].className = 'status-opt-btn py-2.5 px-2 rounded-xl border-2 border-rose-500 bg-rose-50 text-rose-700 text-xs font-bold flex flex-col items-center gap-1 transition';
             } else {
-                btns[''].className = 'status-opt-btn py-2.5 px-3 rounded-xl border-2 border-slate-400 bg-slate-100 text-slate-800 text-sm font-bold flex flex-col items-center gap-1 transition';
+                btns[''].className = 'status-opt-btn py-2.5 px-2 rounded-xl border-2 border-slate-400 bg-slate-100 text-slate-800 text-xs font-bold flex flex-col items-center gap-1 transition';
             }
 
-            // Papar kotak butiran MC hanya jika status adalah Tidak Hadir ('TH')
+            // Papar kotak dokumen sokongan untuk status K atau X
             const absenceBox = document.getElementById('absence-details-box');
-            if (status === 'TH') {
+            const docLabel = document.getElementById('doc-toggle-label');
+            const hasMcCheckbox = document.getElementById('modal-has-mc');
+
+            if (status === 'K') {
                 absenceBox.classList.remove('hidden');
+                docLabel.textContent = 'Dokumen Sokongan Kebenaran Pengarah';
+                hasMcCheckbox.checked = true;
+                toggleMcFields();
+            } else if (status === 'X') {
+                absenceBox.classList.remove('hidden');
+                docLabel.textContent = 'Ada Surat / MC / Dokumen Sokongan?';
+                toggleMcFields();
             } else {
                 absenceBox.classList.add('hidden');
             }
@@ -841,12 +886,12 @@
             } else if (currentModalStatus === 'H') {
                 recordData = { status: 'H' };
                 student.records[activeEditSessionId] = recordData;
-            } else if (currentModalStatus === 'TH') {
-                const hasMc = document.getElementById('modal-has-mc').checked;
+            } else if (currentModalStatus === 'X' || currentModalStatus === 'K') {
+                const hasMc = currentModalStatus === 'K' ? true : document.getElementById('modal-has-mc').checked;
                 const note = document.getElementById('modal-mc-note').value.trim();
 
                 recordData = {
-                    status: 'TH',
+                    status: currentModalStatus,
                     hasMc: hasMc,
                     note: hasMc ? note : '',
                     fileName: (hasMc && currentUploadedFile) ? currentUploadedFile.name : '',
@@ -856,7 +901,7 @@
 
                 // Jika fail baru dipilih dan bukan URL Drive sedia ada
                 if (hasMc && currentUploadedFile && currentUploadedFile.data && !currentUploadedFile.driveUrl) {
-                    if (isGAS) {
+                    if (isGAS || GAS_WEBAPP_URL) {
                         recordData.base64Data = currentUploadedFile.data;
                     } else {
                         recordData.fileData = currentUploadedFile.data;
@@ -886,6 +931,37 @@
                         sessionId: activeEditSessionId,
                         recordData: recordData
                     });
+            } else if (GAS_WEBAPP_URL) {
+                showToast('Menyimpan ke Google Sheets & Drive...');
+                fetch(GAS_WEBAPP_URL, {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        action: 'saveAttendance',
+                        payload: {
+                            regNo: student.regNo,
+                            name: student.name,
+                            sessionId: activeEditSessionId,
+                            recordData: recordData
+                        }
+                    })
+                })
+                .then(res => res.json())
+                .then(res => {
+                    if (res && res.status === 'success') {
+                        if (res.updatedRecord) {
+                            student.records[activeEditSessionId] = res.updatedRecord;
+                        }
+                        renderTable();
+                        showToast('Disimpan ke Google Sheets & Drive!');
+                    } else {
+                        showToast('Ralat simpan: ' + (res ? res.message : ''));
+                    }
+                })
+                .catch(() => {
+                    saveData();
+                    renderTable();
+                    showToast('Disimpan secara lokal (ralat rangkaian).');
+                });
             } else {
                 saveData();
                 renderTable();
@@ -910,15 +986,17 @@
             let attendedHours = 0;
             let activePossibleHours = 0;
             let totalPossibleHours = 42; // 14 minggu * 3 jam
-            let mcCount = 0;
+            let kCount = 0;
+            let xDocCount = 0;
 
             SESSIONS.forEach(session => {
                 const rec = student.records[session.id];
-                if (rec && rec.status === 'H') {
+                if (rec && (rec.status === 'H' || rec.status === 'K')) {
                     attendedHours += session.hours;
+                    if (rec.status === 'K') kCount++;
                 }
-                if (rec && rec.status === 'TH' && rec.hasMc) {
-                    mcCount++;
+                if (rec && (rec.status === 'X' || rec.status === 'TH') && (rec.hasMc || rec.hasDoc)) {
+                    xDocCount++;
                 }
                 if (activeSessionIds.has(session.id)) {
                     activePossibleHours += session.hours;
@@ -937,7 +1015,8 @@
                 totalPossibleHours,
                 currentPct,
                 overallPct,
-                mcCount
+                kCount,
+                xDocCount
             };
         }
 
@@ -1035,7 +1114,10 @@
                     <td class="sticky-col-1 ${rowBg} px-3 py-2.5 font-mono text-xs text-slate-600 border-r border-slate-100 whitespace-nowrap">${student.regNo}</td>
                     <td class="sticky-col-2 ${rowBg} px-3 py-2.5 font-medium text-slate-800 border-r border-slate-100 text-xs sm:text-sm">
                         <div>${student.name}</div>
-                        ${stats.mcCount > 0 ? `<span class="inline-block mt-0.5 text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.2 rounded font-medium">${stats.mcCount} MC/Surat</span>` : ''}
+                        <div class="flex flex-wrap gap-1 mt-0.5">
+                            ${stats.kCount > 0 ? `<span class="inline-block text-[10px] bg-indigo-50 text-indigo-700 px-1.5 py-0.2 rounded font-medium">${stats.kCount} K (Kebenaran)</span>` : ''}
+                            ${stats.xDocCount > 0 ? `<span class="inline-block text-[10px] bg-rose-50 text-rose-600 px-1.5 py-0.2 rounded font-medium">${stats.xDocCount} X (Dokumen)</span>` : ''}
+                        </div>
                     </td>`;
 
                 visibleSessions.forEach(s => {
@@ -1045,17 +1127,21 @@
                     
                     if (status === 'H') {
                         cellContent = `<span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 inline-flex items-center justify-center text-xs font-bold shadow-xs hover:bg-emerald-200 transition">✓</span>`;
-                    } else if (status === 'TH') {
-                        if (rec.hasMc) {
-                            const hasAttachment = (rec.fileData || rec.driveUrl) ? 'ring-2 ring-blue-400' : '';
-                            const tooltip = rec.note ? `MC/Surat: ${rec.note}` : 'Tidak Hadir (Ada MC/Surat)';
-                            cellContent = `<span title="${tooltip}" class="relative w-7 h-7 rounded-lg bg-blue-100 text-blue-700 ${hasAttachment} inline-flex items-center justify-center text-[10px] font-extrabold hover:bg-blue-200 transition">
-                                MC
-                                ${(rec.fileData || rec.driveUrl) ? `<span class="w-2 h-2 bg-blue-600 rounded-full absolute -top-0.5 -right-0.5"></span>` : ''}
-                            </span>`;
-                        } else {
-                            cellContent = `<span title="Tidak Hadir" class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 inline-flex items-center justify-center text-xs font-bold hover:bg-rose-200 transition">✗</span>`;
-                        }
+                    } else if (status === 'K') {
+                        const hasAttachment = (rec.fileData || rec.driveUrl) ? 'ring-2 ring-indigo-400' : '';
+                        const tooltip = rec.note ? `K (Kebenaran): ${rec.note}` : 'K - Kebenaran Pengarah (Dikira Hadir)';
+                        cellContent = `<span title="${tooltip}" class="relative w-7 h-7 rounded-lg bg-indigo-100 text-indigo-700 ${hasAttachment} inline-flex items-center justify-center text-xs font-extrabold hover:bg-indigo-200 transition">
+                            K
+                            ${(rec.fileData || rec.driveUrl) ? `<span class="w-2 h-2 bg-indigo-600 rounded-full absolute -top-0.5 -right-0.5"></span>` : ''}
+                        </span>`;
+                    } else if (status === 'X' || status === 'TH') {
+                        const hasDoc = !!(rec.hasMc || rec.hasDoc || rec.fileData || rec.driveUrl);
+                        const hasAttachment = (rec.fileData || rec.driveUrl) ? 'ring-2 ring-rose-400' : '';
+                        const tooltip = rec.note ? `X (Tidak Hadir): ${rec.note}` : (hasDoc ? 'X - Tidak Hadir (MC/Surat)' : 'X - Tidak Hadir');
+                        cellContent = `<span title="${tooltip}" class="relative w-7 h-7 rounded-lg bg-rose-100 text-rose-700 ${hasAttachment} inline-flex items-center justify-center text-xs font-extrabold hover:bg-rose-200 transition">
+                            X
+                            ${hasDoc ? `<span class="w-2 h-2 bg-rose-600 rounded-full absolute -top-0.5 -right-0.5"></span>` : ''}
+                        </span>`;
                     }
 
                     rowHTML += `<td onclick="openEditAttendanceModal(${idx}, '${s.id}')" class="px-1.5 py-2 text-center border-r border-slate-100 cursor-pointer select-none">${cellContent}</td>`;
@@ -1108,10 +1194,10 @@
             SESSIONS.forEach(s => {
                 const meta = sessionMeta[s.id] || {};
                 const dateStr = meta.date ? ` [${formatShortDate(meta.date)}]` : '';
-                const typeStr = meta.classType === 'ganti' ? ' - KELAS GANTI' : '';
-                headers.push(`${s.id} (${s.hours}j)${dateStr}${typeStr}`);
+                const typeStr = meta.classType === 'ganti' ? ' (Ganti)' : '';
+                headers.push(`${s.label}${dateStr}${typeStr}`);
             });
-            headers.push('Bil. MC/Surat', 'Jam Hadir', 'Jumlah Jam Semasa', 'Peratus Semasa (%)', 'Peratus Keseluruhan 42j (%)');
+            headers.push('Bil. K (Kebenaran)', 'Bil. X (Dokumen)', 'Jam Hadir', 'Jumlah Jam Semasa', 'Peratus Semasa (%)', 'Peratus Keseluruhan 42j (%)');
 
             let csvRows = [headers.join(',')];
 
@@ -1126,13 +1212,16 @@
                     let val = '-';
                     if (rec) {
                         if (rec.status === 'H') val = 'Hadir';
-                        else if (rec.status === 'TH') {
-                            val = rec.hasMc ? `TH (MC/Surat${rec.note ? ': ' + rec.note : ''})` : 'Tidak Hadir';
+                        else if (rec.status === 'K') {
+                            val = `K (Kebenaran${rec.note ? ': ' + rec.note : ''})`;
+                        } else if (rec.status === 'X' || rec.status === 'TH') {
+                            val = (rec.hasMc || rec.hasDoc) ? `X (Dokumen${rec.note ? ': ' + rec.note : ''})` : 'X (Tidak Hadir)';
                         }
                     }
                     row.push(`"${val}"`);
                 });
-                row.push(stats.mcCount);
+                row.push(stats.kCount);
+                row.push(stats.xDocCount);
                 row.push(stats.attendedHours);
                 row.push(stats.activePossibleHours);
                 row.push(`${stats.currentPct}%`);
@@ -1162,8 +1251,9 @@
             students.forEach((s, i) => {
                 const stats = calculateStudentStats(s, activeSessionIds);
                 const statusIcon = stats.currentPct >= 80 ? '✅' : '⚠️';
-                const mcText = stats.mcCount > 0 ? ` [${stats.mcCount} MC]` : '';
-                text += `${i + 1}. ${s.name} (${s.regNo}) - *${stats.attendedHours}/${stats.activePossibleHours}j (${stats.currentPct}%)*${mcText} ${statusIcon}\n`;
+                const kText = stats.kCount > 0 ? ` [${stats.kCount} K]` : '';
+                const xDocText = stats.xDocCount > 0 ? ` [${stats.xDocCount} X-Dok]` : '';
+                text += `${i + 1}. ${s.name} (${s.regNo}) - *${stats.attendedHours}/${stats.activePossibleHours}j (${stats.currentPct}%)*${kText}${xDocText} ${statusIcon}\n`;
             });
 
             // Guna textarea sementara untuk keserasian iframe
